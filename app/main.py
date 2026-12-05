@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 import os
 from pathlib import Path
+import sys
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -12,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.agents.providers.base import AgentProvider
 from app.calendar_rules import current_org_date
 from app.db.session import (
     build_engine,
@@ -19,6 +21,7 @@ from app.db.session import (
     get_database_url,
 )
 from app.errors import LeaveFlowError, register_error_handlers
+from app.routes.agent import router as agent_router
 from app.routes.employees import router as employees_router
 from app.routes.holidays import router as holidays_router
 from app.routes.leave_requests import router as leave_requests_router
@@ -27,12 +30,33 @@ from app.routes.me import router as me_router
 from app.schemas import LivenessResponse, ReadinessResponse
 
 
+def _load_dotenv_defaults() -> None:
+    """Populate unset environment variables from local .env outside pytest runs."""
+    if "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ:
+        return
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
 def create_app(
     database_url: str | None = None,
     today_provider: Callable[[], date] | None = None,
     static_dir: str | Path | None = None,
+    agent_provider: AgentProvider | None = None,
+    require_confirmation: bool | None = None,
 ) -> FastAPI:
     """Build and configure the LeaveFlow FastAPI application."""
+    _load_dotenv_defaults()
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -43,6 +67,9 @@ def create_app(
             build_session_factory(engine) if engine is not None else None
         )
         application.state.today_provider = today_provider or current_org_date
+        application.state.agent_provider = agent_provider
+        application.state.agent_dispatch_hook = None
+        application.state.agent_require_confirmation = require_confirmation
         try:
             yield
         finally:
@@ -61,6 +88,7 @@ def create_app(
     application.include_router(leave_types_router)
     application.include_router(holidays_router)
     application.include_router(leave_requests_router)
+    application.include_router(agent_router)
 
     @application.get(
         "/health/live",

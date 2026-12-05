@@ -59,7 +59,7 @@ test("responsive layouts (390/768/1440) and complete employee/manager/HR workflo
   expect((await request.get("/health/live")).status()).toBe(200);
   const readyResp = await request.get("/health/ready");
   expect(readyResp.status()).toBe(200);
-  expect((await readyResp.json()).alembic_version).toBe("0002_active_overlap");
+  expect((await readyResp.json()).alembic_version).toBe("0003_agent_tables");
   expect((await request.get("/docs")).status()).toBe(200);
   expect((await request.get("/openapi.json")).status()).toBe(200);
 
@@ -83,6 +83,7 @@ test("responsive layouts (390/768/1440) and complete employee/manager/HR workflo
   const miraSession = await signInInNewContext(browser, MIRA_TOKEN, "Mira");
   const miraPage = miraSession.page;
   await expect(miraPage.getByRole("heading", { name: "My leave" })).toBeVisible();
+  await expect(miraPage.getByLabel("Reporting manager")).toContainText("Reporting manager: Sam");
   await expect(miraPage.getByText("19 Mar 2027 · Spring Founders Holiday")).toBeVisible();
   await expect(
     miraPage.getByText("You have not submitted any leave requests yet."),

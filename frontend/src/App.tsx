@@ -20,11 +20,13 @@ import {
   HrHolidaysView,
   HrLeaveTypesView,
 } from "./features/hr/HrAdminWorkspace";
+import { AssistantWorkspace } from "./features/agent/AssistantWorkspace";
 import { EmployeeLeaveWorkspace } from "./features/leave/EmployeeLeaveWorkspace";
 import { ManagerQueueWorkspace } from "./features/manager/ManagerQueueWorkspace";
 
 type WorkspaceNav =
   | "my-leave"
+  | "assistant"
   | "team-approvals"
   | "hr-employees"
   | "hr-leave-types"
@@ -66,6 +68,7 @@ function defaultNavForRole(role: Role): WorkspaceNav {
 
 function resolveNavForRole(role: Role, candidate: string | null): WorkspaceNav {
   if (candidate === "my-leave") return "my-leave";
+  if (candidate === "assistant") return "assistant";
   if (candidate === "team-approvals" && role === "manager") return "team-approvals";
   if (
     role === "hr" &&
@@ -81,6 +84,7 @@ function resolveNavForRole(role: Role, candidate: string | null): WorkspaceNav {
 
 const NAV_TITLES: Record<WorkspaceNav, string> = {
   "my-leave": "My leave",
+  assistant: "AI Assistant",
   "team-approvals": "Team approvals",
   "hr-employees": "Employees",
   "hr-leave-types": "Leave types",
@@ -279,6 +283,14 @@ export function App() {
           onClick={() => selectNav("my-leave")}
         >
           My leave
+        </button>
+        <button
+          type="button"
+          className={`nav-item ${activeNav === "assistant" ? "nav-item-active" : ""}`}
+          aria-current={activeNav === "assistant" ? "page" : undefined}
+          onClick={() => selectNav("assistant")}
+        >
+          AI Assistant
         </button>
 
         {actor.role === "manager" && (
@@ -568,6 +580,14 @@ export function App() {
                   holidays={holidays}
                   employeeNames={employeeNames}
                   onUnauthorized={handleUnauthorized}
+                />
+              )}
+              {activeNav === "assistant" && (
+                <AssistantWorkspace
+                  token={token}
+                  actor={actor}
+                  onUnauthorized={handleUnauthorized}
+                  onDomainMutation={() => void loadReferenceData(token)}
                 />
               )}
               {activeNav === "team-approvals" && actor.role === "manager" && (

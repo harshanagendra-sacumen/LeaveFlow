@@ -100,7 +100,8 @@ def clean_db(owner_engine: Engine) -> Iterator[None]:
         assert db_name == "leaveflow_test"
         conn.execute(
             text(
-                "TRUNCATE TABLE request_workdays, leave_requests, balances, "
+                "TRUNCATE TABLE agent_audit_events, agent_actions, agent_conversations, "
+                "request_workdays, leave_requests, balances, "
                 "holidays, leave_types, api_tokens, employees "
                 "RESTART IDENTITY CASCADE"
             )

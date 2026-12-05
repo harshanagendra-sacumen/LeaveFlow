@@ -129,3 +129,62 @@ export interface LeaveRequestFilters {
   page?: number;
   page_size?: number;
 }
+
+export type AgentWorkspace = "employee" | "manager" | "hr";
+
+export type AgentTurnKind =
+  | "answer"
+  | "needs_input"
+  | "needs_confirmation"
+  | "denied"
+  | "unavailable";
+
+export interface ConversationResponse {
+  conversation_id: string;
+  workspace: AgentWorkspace;
+  actor_id: number;
+  role: Role;
+  expires_at: string;
+  provider_mode?: "openrouter" | "scripted";
+  model_name?: string | null;
+}
+
+export interface AgentChoice {
+  choice_id: string;
+  label: string;
+  value: Record<string, unknown>;
+}
+
+export interface AgentActionPreview {
+  action_id: string;
+  action_type: string;
+  summary: string;
+  target: Record<string, unknown>;
+  effects: string[];
+  expires_at: string;
+  choices: string[];
+}
+
+export interface AgentTurnResponse {
+  kind: AgentTurnKind;
+  conversation_id: string;
+  turn_id: string;
+  message: string;
+  choices: AgentChoice[];
+  action: AgentActionPreview | null;
+  data: Record<string, unknown> | null;
+}
+
+export interface ActionConfirmResponse {
+  action_id: string;
+  status: string;
+  message: string;
+  receipt: Record<string, unknown> | null;
+  error: ErrorResponse | null;
+}
+
+export interface ActionDismissResponse {
+  action_id: string;
+  status: "dismissed";
+  message: string;
+}

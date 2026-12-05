@@ -50,6 +50,8 @@ npm run build
 
 cd "$ROOT_DIR"
 LEAVEFLOW_STATIC_DIR="$FRONTEND_DIR/dist" DATABASE_URL="$E2E_APP_URL" \
+  LEAVEFLOW_AGENT_PROVIDER="scripted" \
+  LEAVEFLOW_AGENT_REQUIRE_CONFIRMATION="true" \
   uv run uvicorn app.main:app --host 127.0.0.1 --port "$E2E_PORT" >/tmp/leaveflow_e2e.log 2>&1 &
 SERVER_PID=$!
 

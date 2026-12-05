@@ -321,6 +321,29 @@ body {
   margin-bottom: 1.25rem;
 }
 
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.manager-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+.manager-pill-label {
+  color: var(--muted);
+}
+
 .page-header h1 {
   margin: 0;
   font-size: 1.55rem;
@@ -929,4 +952,107 @@ th {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-secondary);
+}
+
+/* AI Assistant Chat */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.assistant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.assistant-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 220px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.chat-bubble {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.95rem;
+  max-width: 100%;
+  background: var(--surface-subtle);
+}
+
+.chat-bubble-user {
+  align-self: flex-end;
+  background: var(--primary-tint);
+  border-color: var(--primary-border);
+}
+
+.chat-bubble-denied {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.chat-role-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+}
+
+.chat-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.chat-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.confirm-proposal-card {
+  margin-top: 0.65rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-sm);
+}
+
+.proposal-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--primary-text);
+  margin-bottom: 0.35rem;
+}
+
+.proposal-effects {
+  margin: 0 0 0.65rem 1.1rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.assistant-input-bar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 0.85rem;
+}
+
+.assistant-input-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
 }

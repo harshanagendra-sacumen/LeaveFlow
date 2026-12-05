@@ -2,9 +2,12 @@
 
 from datetime import UTC, date, datetime
 import os
+from pathlib import Path
 import subprocess
 import sys
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import Engine, text
@@ -49,10 +52,12 @@ def test_application_role_permissions_and_readiness(
 
     with TestClient(create_app(database_url=test_database_url)) as client:
         response = client.get("/health/ready")
+    alembic_cfg = Config(str(Path(__file__).resolve().parent.parent / "alembic.ini"))
+    expected_head = ScriptDirectory.from_config(alembic_cfg).get_current_head()
     assert response.status_code == 200
     assert response.json() == {
         "status": "ready",
-        "alembic_version": "0002_active_overlap",
+        "alembic_version": expected_head,
     }
 
 

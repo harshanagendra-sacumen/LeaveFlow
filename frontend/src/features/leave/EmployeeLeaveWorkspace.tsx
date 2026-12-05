@@ -4,6 +4,7 @@ import {
   cancelLeaveRequest,
   getEmployeeBalances,
   getLeaveRequest,
+  getMyManager,
   listLeaveRequests,
 } from "../../api/client";
 import type {
@@ -76,6 +77,28 @@ export function EmployeeLeaveWorkspace({
 
   const [cancelTarget, setCancelTarget] = useState<LeaveRequestResponse | null>(null);
   const [cancelling, setCancelling] = useState(false);
+
+  const [reportingManager, setReportingManager] = useState<EmployeeResponse | null>(null);
+  const [managerLoading, setManagerLoading] = useState(false);
+
+  useEffect(() => {
+    if (actor.manager_id === null) {
+      setReportingManager(null);
+      return;
+    }
+    const controller = new AbortController();
+    setManagerLoading(true);
+    void getMyManager(token, controller.signal)
+      .then((mgr) => setReportingManager(mgr))
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (err instanceof ApiError && err.status === 401) {
+          onUnauthorized();
+        }
+      })
+      .finally(() => setManagerLoading(false));
+    return () => controller.abort();
+  }, [token, actor.manager_id, onUnauthorized]);
 
   const loadBalances = useCallback(
     async (signal?: AbortSignal, targetYear: number = year) => {
@@ -213,6 +236,9 @@ export function EmployeeLeaveWorkspace({
   }
 
   const leaveTypeNames = new Map(leaveTypes.map((lt) => [lt.id, lt.name]));
+  const reportingManagerName =
+    reportingManager?.name ??
+    (actor.manager_id !== null ? employeeNames.get(actor.manager_id) ?? null : null);
   const hasActiveFilters = Boolean(
     filters.status || filters.date_from || filters.date_to,
   );
@@ -227,13 +253,26 @@ export function EmployeeLeaveWorkspace({
             Check your balances, submit leave, and track manager decisions.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setRequestModalOpen(true)}
-        >
-          Request leave
-        </button>
+        <div className="page-header-actions">
+          <div className="manager-pill" aria-label="Reporting manager">
+            <span className="manager-pill-label">Reporting manager:</span>{" "}
+            <strong>
+              {reportingManagerName ??
+                (actor.manager_id === null
+                  ? "None assigned"
+                  : managerLoading
+                    ? "Loading..."
+                    : `#${actor.manager_id}`)}
+            </strong>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setRequestModalOpen(true)}
+          >
+            Request leave
+          </button>
+        </div>
       </div>
 
       {notice && (

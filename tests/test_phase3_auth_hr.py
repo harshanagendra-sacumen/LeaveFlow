@@ -81,6 +81,15 @@ def test_token_storage_is_digested_and_me_resolves_identities(
     assert me_kim.status_code == 200
     assert me_kim.json()["role"] == "hr"
 
+    mgr_mira = client.get("/v1/me/manager", headers=_auth_header(mira_token))
+    assert mgr_mira.status_code == 200
+    assert mgr_mira.json()["id"] == 10
+    assert mgr_mira.json()["name"] == "Sam"
+
+    mgr_sam = client.get("/v1/me/manager", headers=_auth_header(seeded_tokens["sam"]))
+    assert mgr_sam.status_code == 200
+    assert mgr_sam.json() is None
+
 
 def test_missing_invalid_and_inactive_identities_return_401(
     client: TestClient,

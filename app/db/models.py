@@ -1,6 +1,8 @@
 """SQLAlchemy 2.x declarative models for LeaveFlow."""
 
 from datetime import date, datetime
+from typing import Any
+import uuid
 
 from sqlalchemy import (
     BigInteger,
@@ -16,10 +18,12 @@ from sqlalchemy import (
     MetaData,
     Text,
     UniqueConstraint,
+    Uuid,
     desc,
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 NAMING_CONVENTION = {
@@ -251,4 +255,175 @@ class Balance(Base):
             "allowance >= 0 AND remaining BETWEEN 0 AND allowance",
             name="nonnegative",
         ),
+    )
+
+
+class AgentConversation(Base):
+    """Owner-bound AI agent conversation and sanitized working context."""
+
+    __tablename__ = "agent_conversations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    owner_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("employees.id", name="fk_agent_conversations_owner_id"),
+        nullable=False,
+    )
+    owner_role_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
+    workspace: Mapped[str] = mapped_column(Text, nullable=False)
+    context_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        server_default=text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "owner_role_snapshot IN ('employee', 'manager', 'hr')",
+            name="owner_role_snapshot",
+        ),
+        CheckConstraint(
+            "workspace IN ('employee', 'manager', 'hr')",
+            name="workspace",
+        ),
+        Index("ix_agent_conversations_owner_id", "owner_id"),
+    )
+
+
+class AgentAction(Base):
+    """Durable single-use confirmation proposal and execution receipt."""
+
+    __tablename__ = "agent_actions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey(
+            "agent_conversations.id",
+            name="fk_agent_actions_conversation_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    owner_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("employees.id", name="fk_agent_actions_owner_id"),
+        nullable=False,
+    )
+    turn_id: Mapped[str] = mapped_column(Text, nullable=False)
+    action_type: Mapped[str] = mapped_column(Text, nullable=False)
+    target_resource_type: Mapped[str] = mapped_column(Text, nullable=False)
+    target_resource_id: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    observed_snapshot_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+    )
+    preview_digest: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    summary_text: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        server_default=text("'awaiting_confirmation'"),
+    )
+    downstream_idempotency_key: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=False,
+        default=uuid.uuid4,
+    )
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    receipt_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('awaiting_confirmation', 'executing', 'succeeded', "
+            "'failed', 'expired', 'dismissed', 'outcome_unknown')",
+            name="status",
+        ),
+        Index("ix_agent_actions_conversation_id", "conversation_id"),
+        Index("ix_agent_actions_owner_status", "owner_id", "status"),
+    )
+
+
+class AgentAuditEvent(Base):
+    """Sanitized audit trail for agent authentication, proposals, and executions."""
+
+    __tablename__ = "agent_audit_events"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger,
+        Identity(always=False),
+        primary_key=True,
+    )
+    correlation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=False,
+    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
+    )
+    action_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
+    )
+    actor_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("employees.id", name="fk_agent_audit_events_actor_id"),
+        nullable=False,
+    )
+    effective_role: Mapped[str] = mapped_column(Text, nullable=False)
+    workspace: Mapped[str] = mapped_column(Text, nullable=False)
+    event_type: Mapped[str] = mapped_column(Text, nullable=False)
+    target_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    outcome: Mapped[str] = mapped_column(Text, nullable=False)
+    detail_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        server_default=text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    __table_args__ = (
+        Index("ix_agent_audit_events_actor_created", "actor_id", desc("created_at")),
+        Index("ix_agent_audit_events_action_id", "action_id"),
     )

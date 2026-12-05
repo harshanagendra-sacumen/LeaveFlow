@@ -38,3 +38,6 @@ Run from **`frontend/`**:
 - Requested deliverables work and relevant checks (`pytest`, `npm run build`, `npm run test:e2e` as scoped) pass after the final edit.
 - Report changed files, exact commands, actual results, and any blocked or unverified checks.
 - Submit the phase for review and wait for Harsha's explicit approval.
+
+
+For AI-agent development, follow `docs/LeaveFlow-Agent-Technical-Specification.md`.

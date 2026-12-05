@@ -1,4 +1,9 @@
 import type {
+  ActionConfirmResponse,
+  ActionDismissResponse,
+  AgentTurnResponse,
+  AgentWorkspace,
+  ConversationResponse,
   EmployeeBalancesResponse,
   EmployeeCreateRequest,
   EmployeeResponse,
@@ -144,6 +149,13 @@ export function getMe(
   signal?: AbortSignal,
 ): Promise<EmployeeResponse> {
   return apiRequest<EmployeeResponse>("/v1/me", { token, signal });
+}
+
+export function getMyManager(
+  token: string,
+  signal?: AbortSignal,
+): Promise<EmployeeResponse | null> {
+  return apiRequest<EmployeeResponse | null>("/v1/me/manager", { token, signal });
 }
 
 export function listEmployees(
@@ -369,4 +381,51 @@ export function cancelLeaveRequest(
     `/v1/leave-requests/${requestId}/cancel`,
     { method: "POST", token },
   );
+}
+
+export function createAgentConversation(
+  token: string,
+  workspace?: AgentWorkspace,
+): Promise<ConversationResponse> {
+  return apiRequest<ConversationResponse>("/v1/agent/conversations", {
+    method: "POST",
+    token,
+    body: workspace ? { workspace } : {},
+  });
+}
+
+export function postAgentMessage(
+  token: string,
+  conversationId: string,
+  payload: { message?: string; choice_id?: string; client_turn_id: string },
+): Promise<AgentTurnResponse> {
+  return apiRequest<AgentTurnResponse>(
+    `/v1/agent/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function confirmAgentAction(
+  token: string,
+  actionId: string,
+): Promise<ActionConfirmResponse> {
+  return apiRequest<ActionConfirmResponse>(`/v1/agent/actions/${actionId}/confirm`, {
+    method: "POST",
+    token,
+    body: {},
+  });
+}
+
+export function dismissAgentAction(
+  token: string,
+  actionId: string,
+): Promise<ActionDismissResponse> {
+  return apiRequest<ActionDismissResponse>(`/v1/agent/actions/${actionId}/dismiss`, {
+    method: "POST",
+    token,
+  });
 }

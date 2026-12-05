@@ -106,6 +106,18 @@ def get_me(session: Session, raw_token: str) -> EmployeeResponse:
     return response
 
 
+def get_own_reporting_manager(session: Session, raw_token: str) -> EmployeeResponse | None:
+    """Return the authenticated caller's assigned direct manager, if any."""
+    with session.begin():
+        actor = authenticate_actor(session, raw_token)
+        if actor.manager_id is None:
+            return None
+        manager = get_employee_by_id(session, actor.manager_id)
+        if manager is None:
+            return None
+        return EmployeeResponse.model_validate(manager)
+
+
 def list_visible_employees(
     session: Session,
     raw_token: str,
