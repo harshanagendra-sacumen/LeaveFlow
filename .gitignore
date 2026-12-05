@@ -1,0 +1,44 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+backups/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+# Local environment files, including .env.local and .env.production
+.env
+.env.*
+.envrc
+!.env.example
+
+# Private keys and signing credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# Local credential files and secret folders
+credentials.json
+client_secret*.json
+service-account*.json
+*-firebase-adminsdk-*.json
+secrets/
+.secrets/
+
+# Local databases and logs that may contain employee data
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite3-wal
+*.db-wal
+*.log
+logs/

@@ -1,0 +1,21 @@
+[Unit]
+Description=LeaveFlow FastAPI Backend Service
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=leaveflow
+Group=leaveflow
+WorkingDirectory=/opt/leaveflow
+EnvironmentFile=/etc/leaveflow/leaveflow.env
+ExecStart=/opt/leaveflow/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

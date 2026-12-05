@@ -1,0 +1,33 @@
+x-pg: &pg
+  image: postgres:17
+  environment: &pg-env
+    POSTGRES_USER: lf_owner
+    POSTGRES_PASSWORD: ${PG_OWNER_PASSWORD:?set PG_OWNER_PASSWORD}
+    LEAVEFLOW_APP_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD}
+    POSTGRES_DB: leaveflow_dev
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  db:
+    <<: *pg
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - leaveflow_pg:/var/lib/postgresql/data
+      - ./db/bootstrap:/docker-entrypoint-initdb.d:ro
+  db-test:
+    <<: *pg
+    profiles: ["test"]
+    environment:
+      <<: *pg-env
+      POSTGRES_DB: leaveflow_test
+    ports: ["127.0.0.1:55433:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    volumes:
+      - ./db/bootstrap:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  leaveflow_pg:

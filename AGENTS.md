@@ -1,0 +1,7 @@
+# LeaveFlow Project Rules
+
+This repository is LeaveFlow. Read `docs/LeaveFlow-Antigravity-Playbook.md` and inspect the existing code before making changes. Work on the phase named in the user prompt. Keep Phase 1–7 work within the Python backend, database, API, integrations, automated tests, and API documentation. Complete, test and verify only the current phase. Submit its changed files, checks and actual results, then wait for Harsha to explicitly approve that phase before starting the next. Revisions and retests remain in the same phase. Use exactly Phases 1–10. Frontend work begins only after Harsha reviews and approves a passing Phase 7.
+
+Use Python 3.12, FastAPI, Pydantic v2, PostgreSQL 17, SQLAlchemy 2.x, Psycopg 3, Alembic, uv and pytest. Run database integration and concurrency tests on real PostgreSQL. Use the migration identity for schema changes and the application identity for API traffic. Use one transaction for a leave decision and any balance change. Resolve the authenticated actor and their authority on the server. Use fictional records and runtime configuration. Business decisions belong in the backend.
+
+For each phase, give the affected files, implement the scoped change, run its tests, and report the exact commands, actual results, and any checks you could not run. Preserve existing user changes. Record Claude Code usage only when Harsha actually uses that CLI.
